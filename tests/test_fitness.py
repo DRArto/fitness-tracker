@@ -65,5 +65,29 @@ class TestTracker(unittest.TestCase):
         self.assertEqual(loaded.totals(), self.tracker.totals())
 
 
+class TestWeeklyGoals(unittest.TestCase):
+    def test_progress_in_iso_week(self):
+        tracker = demo()  # 27-29 Dec 2026; 28 Dec 2026 is a Monday
+        tracker.set_weekly_goals(minutes=150, workouts=3)
+        progress = tracker.weekly_progress("2026-12-29")
+        self.assertEqual(progress["week_start"], "2026-12-28")
+        self.assertEqual(progress["minutes"]["done"], 117)
+        self.assertEqual(progress["minutes"]["remaining"], 33)
+        self.assertFalse(progress["minutes"]["met"])
+        self.assertTrue(progress["workouts"]["met"])
+
+    def test_goals_validate_and_persist(self):
+        tracker = demo()
+        with self.assertRaises(ValueError):
+            tracker.set_weekly_goals(minutes=0)
+        tracker.set_weekly_goals(minutes=150, workouts=3)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "fitness.json"
+            tracker.save(path)
+            loaded = FitnessTracker.load(path)
+        self.assertEqual(loaded.weekly_goal_min, 150)
+        self.assertEqual(loaded.weekly_goal_workouts, 3)
+
+
 if __name__ == "__main__":
     unittest.main()

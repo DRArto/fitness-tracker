@@ -11,6 +11,7 @@ repository; the project list was inspiration only.
 - Pace (min/km) when a distance is logged
 - Active days, current streak and longest streak
 - Personal bests: longest session, most calories, farthest distance
+- Weekly goals (minutes and/or workouts) with ISO-week progress: percent, remaining, met
 - Save/load the whole tracker as JSON
 
 ## Run
