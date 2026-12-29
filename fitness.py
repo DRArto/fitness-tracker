@@ -154,10 +154,10 @@ class FitnessTracker:
     def summary(self) -> str:
         t = self.totals()
         lines = [
-            f"{t['workouts']} workouts · {t['duration_min']} min · "
-            f"{t['calories']} kcal · {t['distance_km']} km",
-            f"Active days: {len(self.active_days())} · "
-            f"longest streak: {self.longest_streak()} day(s)",
+            (f"{t['workouts']} workouts · {t['duration_min']} min · "
+             f"{t['calories']} kcal · {t['distance_km']} km"),
+            (f"Active days: {len(self.active_days())} · "
+             f"longest streak: {self.longest_streak()} day(s)"),
         ]
         for activity, row in sorted(self.by_activity().items()):
             lines.append(
