@@ -52,6 +52,37 @@ class Workout:
 class FitnessTracker:
     def __init__(self) -> None:
         self.workouts: list[Workout] = []
+        self.weekly_goal_min: float | None = None
+        self.weekly_goal_workouts: int | None = None
+
+    def set_weekly_goals(self, minutes=None, workouts=None) -> None:
+        if minutes is not None and minutes <= 0:
+            raise ValueError("weekly minutes goal must be positive")
+        if workouts is not None and workouts <= 0:
+            raise ValueError("weekly workouts goal must be positive")
+        self.weekly_goal_min = minutes
+        self.weekly_goal_workouts = workouts
+
+    def weekly_progress(self, day: str | None = None) -> dict:
+        """Progress in the ISO week (Mon-Sun) containing `day`."""
+        anchor = date.fromisoformat(day) if day else date.today()
+        monday = anchor - timedelta(days=anchor.weekday())
+        sunday = monday + timedelta(days=6)
+        done = self.totals(since=monday.isoformat(), until=sunday.isoformat())
+
+        def part(value, goal):
+            if goal is None:
+                return None
+            return {"done": value, "goal": goal,
+                    "percent": round(100 * value / goal, 1),
+                    "remaining": max(0, round(goal - value, 1)),
+                    "met": value >= goal}
+
+        return {"week_start": monday.isoformat(),
+                "week_end": sunday.isoformat(),
+                "minutes": part(done["duration_min"], self.weekly_goal_min),
+                "workouts": part(done["workouts"],
+                                 self.weekly_goal_workouts)}
 
     def add(self, workout: Workout) -> Workout:
         self.workouts.append(workout)
@@ -123,10 +154,10 @@ class FitnessTracker:
     def summary(self) -> str:
         t = self.totals()
         lines = [
-            f"{t['workouts']} workouts · {t['duration_min']} min · "
-            f"{t['calories']} kcal · {t['distance_km']} km",
-            f"Active days: {len(self.active_days())} · "
-            f"longest streak: {self.longest_streak()} day(s)",
+            (f"{t['workouts']} workouts · {t['duration_min']} min · "
+             f"{t['calories']} kcal · {t['distance_km']} km"),
+            (f"Active days: {len(self.active_days())} · "
+             f"longest streak: {self.longest_streak()} day(s)"),
         ]
         for activity, row in sorted(self.by_activity().items()):
             lines.append(
@@ -135,9 +166,11 @@ class FitnessTracker:
         return "\n".join(lines)
 
     def save(self, path: str | Path) -> None:
-        Path(path).write_text(json.dumps(
-            {"workouts": [asdict(w) for w in self.workouts]}, indent=2),
-            encoding="utf-8")
+        Path(path).write_text(json.dumps({
+            "workouts": [asdict(w) for w in self.workouts],
+            "weekly_goal_min": self.weekly_goal_min,
+            "weekly_goal_workouts": self.weekly_goal_workouts,
+        }, indent=2), encoding="utf-8")
 
     @classmethod
     def load(cls, path: str | Path) -> FitnessTracker:
@@ -145,6 +178,8 @@ class FitnessTracker:
         tracker = cls()
         for row in data.get("workouts", []):
             tracker.add(Workout(**row))
+        tracker.set_weekly_goals(data.get("weekly_goal_min"),
+                                 data.get("weekly_goal_workouts"))
         return tracker
 
 
